@@ -18,7 +18,7 @@ Status: test builds. Unit statuses on the web pages are sample data.
 | `pipeline/blender/` | Blender-side helpers (unwrap, bake, denoise, compose). |
 | `source/` | Architect's files (see `source/README.md` for what is kept outside the repo). |
 | `reference/` | Look and feel references: exterior renders, interior mood, sales plans. |
-| `docs/` | How the pipeline works and what still needs confirming with HAB. |
+| `docs/` | Start with `HANDOVER.md` (current state and next steps), then `PIPELINE.md` and `OPEN-QUESTIONS.md`. |
 
 ## Running the web pages
 
