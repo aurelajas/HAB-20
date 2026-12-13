@@ -1,0 +1,8 @@
+*.blend1
+__pycache__/
+*.pkl
+*.npy
+# Too large for GitHub (100 MB per file): keep these next to the repo, see source/README.md
+*.ifc.full
+source/*.obj
+source/MA-PK-HAB 20 - 261210 AD.ifc

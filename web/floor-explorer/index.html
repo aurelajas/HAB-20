@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HAB 20 floor explorer</title>
+<meta name="claude:search" content="Interactive 3D view of the homes, shops, storage units and parking spaces in the HAB 20 residential and retail complex, built from the architect's model. See all levels stacked or open one level with its walls, hover or click any unit for its type and area, and filter by status or type. A test build with sample availability statuses, like an apartment selector on a property developer's site.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* layout: one-screen app; 3D stage fills the left, a fixed-width unit panel sits on the right, stacking on phones */
+:root{--bg:#f4f5f2;--panel:#ffffff;--ink:#1c2422;--muted:#5f6b67;--line:#dfe3de;--accent:#1f5f6b;--ok:#2f9e6b;--hold:#d9962b;--sold:#b9534b;--dim:#c9cfca;
+--display:"Sora","Segoe UI",sans-serif;--body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#141a19;--panel:#1c2423;--ink:#e9eeeb;--muted:#9aa7a2;--line:#2c3735;--accent:#6fc3d1;--ok:#4fc08d;--hold:#e6ad4e;--sold:#d9776f;--dim:#3a4543}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#141a19;--panel:#1c2423;--ink:#e9eeeb;--muted:#9aa7a2;--line:#2c3735;--accent:#6fc3d1;--ok:#4fc08d;--hold:#e6ad4e;--sold:#d9776f;--dim:#3a4543}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--body);display:flex;flex-direction:column}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font:600 19px/1.2 var(--display);margin:0;text-wrap:balance}
+header p{margin:0;color:var(--muted);font-size:14px}
+.tag{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:1px 6px}
+</style>
+<header>
+  <h1>HAB 20 · every unit, level by level</h1>
+  <span class="tag">Test build</span>
+  <p id="sub">Homes in 8 blocks, read from the architect's 3D model and floor plans.</p>
+</header>
+
+<style>
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 340px}
+#stage{position:relative;min-height:0;min-width:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);pointer-events:none;text-align:center;padding:16px}
+.views{position:absolute;left:16px;top:16px;display:flex;gap:6px}
+.levels{position:absolute;right:16px;top:16px;display:flex;flex-direction:column;gap:4px;max-height:calc(100% - 110px);overflow:auto}
+.levels button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:2px 10px;font-size:13px;font-variant-numeric:tabular-nums;text-align:right}
+.levels button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600}
+.views button,.chips button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 11px;font-size:13px}
+.views button[aria-pressed="true"],.chips button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600}
+.legend{position:absolute;left:16px;bottom:16px;display:flex;flex-wrap:wrap;gap:6px 14px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 11px;font-size:13px;max-width:calc(100% - 32px)}
+.legend i,.dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:baseline}
+.legend small{color:var(--muted);flex-basis:100%}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:5px 9px;border-radius:5px;white-space:nowrap;display:none;transform:translate(12px,12px)}
+#list li[hidden]{display:none}
+@media (max-width:820px){main{grid-template-columns:1fr;grid-template-rows:minmax(300px,52%) minmax(0,1fr)}}
+</style>
+<main>
+  <section id="stage" aria-label="3D floor model">
+    <canvas id="c"></canvas>
+    <div id="msg">Loading the homes…</div>
+    <div class="views">
+      <button id="v3d" aria-pressed="true">3D view</button>
+      <button id="vtop" aria-pressed="false">Plan view</button>
+      <button id="vext" aria-pressed="true">Exterior</button>
+    </div>
+    <div class="levels" id="levels" aria-label="Level"></div>
+    <div class="legend">
+      <span><i style="background:var(--ok)"></i>Available</span>
+      <span><i style="background:var(--hold)"></i>Reserved</span>
+      <span><i style="background:var(--sold)"></i>Sold or leased</span>
+      <small>Statuses are sample data for this test.</small>
+    </div>
+    <div id="tip"></div>
+  </section>
+
+<style>
+aside{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0}
+.block{padding:14px 16px;border-bottom:1px solid var(--line)}
+.block h2{font:600 12px/1 var(--body);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips+h2{margin-top:12px}
+#detail h3{font:600 18px/1.2 var(--display);margin:0 0 2px}
+#detail dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:8px 0 0;font-size:14px}
+#detail dt{color:var(--muted)}
+#detail dd{margin:0;font-variant-numeric:tabular-nums}
+#detail p{margin:0;color:var(--muted);font-size:14px}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:1px 9px;color:#fff}
+#list{flex:1;min-height:0;overflow:auto;margin:0;padding:6px 8px 12px;list-style:none}
+#list li button{width:100%;display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:baseline;text-align:left;background:none;border:0;border-radius:6px;padding:6px 8px;font-size:14px;font-variant-numeric:tabular-nums}
+#list li button:hover{background:var(--bg)}
+#list li button[aria-current="true"]{background:var(--bg);box-shadow:inset 3px 0 0 var(--accent)}
+#list .a{color:var(--muted)}
+#list li.off{opacity:.38}
+#count{color:var(--muted);font-size:13px;padding:8px 16px 0}
+@media (max-width:820px){aside{border-left:0;border-top:1px solid var(--line)}}
+</style>
+  <aside>
+    <div class="block" id="detail" aria-live="polite">
+      <p>Hover or click a unit to see its details.</p>
+    </div>
+    <div class="block">
+      <h2>Status</h2>
+      <div class="chips" id="fstatus">
+        <button data-v="all" aria-pressed="true">All</button>
+        <button data-v="available" aria-pressed="false">Available</button>
+        <button data-v="reserved" aria-pressed="false">Reserved</button>
+        <button data-v="sold" aria-pressed="false">Sold or leased</button>
+      </div>
+      <h2>Type</h2>
+      <div class="chips" id="frooms">
+        <button data-v="all" aria-pressed="true">All</button>
+        <button data-v="2" aria-pressed="false">2 rooms</button>
+        <button data-v="3" aria-pressed="false">3 rooms</button>
+        <button data-v="4" aria-pressed="false">4 rooms</button>
+        <button data-v="Duplex" aria-pressed="false">Duplex</button>
+        <button data-v="shop" aria-pressed="false">Shops</button>
+        <button data-v="storage" aria-pressed="false">Storage</button>
+        <button data-v="parking" aria-pressed="false">Parking</button>
+      </div>
+    </div>
+    <div id="count"></div>
+    <ul id="list"></ul>
+  </aside>
+</main>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const $ = s => document.querySelector(s);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const stage = $('#stage'), canvas = $('#c'), msg = $('#msg'), tip = $('#tip');
+const STATUS = { available: ['Available', '--ok'], reserved: ['Reserved', '--hold'], sold: ['Sold', '--sold'] };
+const KIND = { shop: 'Shop', storage: 'Storage unit', parking: 'Parking space' };
+const label = u => KIND[u.kind] || (u.type === 'Duplex' ? 'Duplex' : `${u.rooms} rooms`);
+const sname = u => u.kind === 'shop' && u.status === 'sold' ? 'Leased' : STATUS[u.status][0];
+const title = u => u.kind === 'shop' ? `${u.name} · ${u.code}` : u.code;
+const fmt = n => n.toFixed(2);
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, 1, 1, 1000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.maxPolarAngle = Math.PI / 2.05; controls.minDistance = 12; controls.maxDistance = 320;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f8c, 1.5));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(60, 120, 40); scene.add(sun);
+
+function setView(top) {
+  const all = level === '';
+  controls.target.set(0, all ? 8 : 0, 0);
+  if (top) camera.position.set(0, 215, 0.01); else if (all) camera.position.set(-100, 85, 155); else camera.position.set(-70, 95, 120);
+  $('#v3d').setAttribute('aria-pressed', String(!top)); $('#vtop').setAttribute('aria-pressed', String(top));
+  controls.update();
+}
+$('#v3d').onclick = () => setView(false); $('#vtop').onclick = () => setView(true);
+$('#vext').onclick = () => { ext = !ext; $('#vext').setAttribute('aria-pressed', String(ext)); if (shell) shell.visible = level === '' && ext; paint(); };
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage); resize();
+
+let units = [], meshes = [], selected = null, hovered = null, level = '', common = {}, ext = true, shell = null;
+const models = new Map(), commons = new Map();
+const filt = { status: 'all', rooms: 'all' };
+const inScope = u => level === '' || u.lv === level;
+const match = u => (filt.status === 'all' || u.status === filt.status) &&
+  (filt.rooms === 'all' || (KIND[filt.rooms] ? u.kind === filt.rooms : u.kind === 'home' && (filt.rooms === 'Duplex' ? u.type === 'Duplex' : u.type !== 'Duplex' && String(Math.floor(u.rooms)) === filt.rooms)));
+const sign = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+const elev = u => `${u.elev > 0 ? '+' : u.elev < 0 ? '−' : ''}${Math.abs(u.elev).toFixed(2)} m`;
+
+function paint() {
+  for (const m of meshes) {
+    const u = m.userData.u, on = match(u), hot = u === selected || u === hovered;
+    const cover = level === '' && ext && shell;
+    m.visible = inScope(u) && (!cover || (hot && on));
+    m.material.depthTest = !cover; m.renderOrder = cover ? 5 : 0;
+    m.material.color.set(css(on ? STATUS[u.status][1] : '--dim'));
+    if (level === '') { m.position.y = u.elev - 10 + 0.2; m.scale.y = u.h * 0.83; m.material.opacity = cover ? 0.8 : on ? (hot ? 1 : 0.94) : 0.12; }
+    else { m.position.y = 0.04; m.scale.y = u === selected ? 1.1 : 0.12; m.material.opacity = on ? (hot ? 0.95 : 0.7) : 0.25; }
+  }
+  document.querySelectorAll('#list li').forEach(li => {
+    const u = units[+li.dataset.i];
+    li.hidden = !inScope(u);
+    li.classList.toggle('off', !match(u));
+    li.firstChild.setAttribute('aria-current', String(u === selected));
+  });
+  const scope = units.filter(inScope), n = scope.filter(match).length;
+  $('#count').textContent = `${n} of ${scope.length} units shown` + (level ? ` on this level` : ` on all levels`);
+}
+
+function show(u) {
+  const d = $('#detail');
+  if (!u) { d.innerHTML = '<p>Hover or click a unit to see its details.</p>'; return; }
+  const tok = STATUS[u.status][1], name = sname(u);
+  d.innerHTML = `<h3>${title(u)}</h3><span class="pill" style="background:var(${tok})">${name}</span><dl>` +
+  (u.kind !== 'home' ? `<dt>Level</dt><dd>${elev(u)}</dd><dt>Type</dt><dd>${label(u)}</dd><dt>Area on plan</dt><dd>${fmt(u.area)} m²</dd>` :
+  `<dt>Block</dt><dd>Objekti ${u.block}</dd><dt>Floor</dt><dd>${elev(u)} (Kati ${u.floor})</dd><dt>Type</dt><dd>${label(u)}</dd>
+  <dt>Area on plan</dt><dd>${fmt(u.area)} m²</dd><dt>Interior, measured</dt><dd>${u.net.toFixed(1)} m²</dd>`) + `</dl>` +
+  (level === '' ? `<p style="margin-top:8px"><button id="open" style="background:none;border:1px solid var(--accent);color:var(--accent);border-radius:6px;padding:4px 10px">Open this level</button></p>` : '');
+  const o = $('#open'); if (o) o.onclick = () => setLevel(u.lv);
+}
+function select(u, focus) {
+  selected = u; show(u); paint();
+  if (u && focus) { controls.target.set(u.cx, level ? 0 : u.elev - 10, u.cz); controls.update(); }
+  if (u) document.querySelector(`#list li[data-i="${units.indexOf(u)}"]`)?.scrollIntoView({ block: 'nearest' });
+}
+
+function chips(id, key) {
+  $(id).onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    filt[key] = b.dataset.v;
+    $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    paint();
+  };
+}
+chips('#fstatus', 'status'); chips('#frooms', 'rooms');
+
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+function pick(e) {
+  const r = canvas.getBoundingClientRect();
+  ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const cover = level === '' && ext && shell;
+  const hit = ray.intersectObjects(meshes.filter(m => inScope(m.userData.u) && (!cover || match(m.userData.u))), false)[0];
+  return hit ? hit.object.userData.u : null;
+}
+canvas.addEventListener('pointermove', e => {
+  const u = pick(e);
+  if (u !== hovered) { hovered = u; paint(); if (!selected) show(u); }
+  canvas.style.cursor = u ? 'pointer' : 'grab';
+  if (u) {
+    const r = stage.getBoundingClientRect();
+    tip.textContent = `${u.kind === 'shop' ? u.name : u.code} · ${elev(u)} · ${label(u)} · ${fmt(u.area)} m² · ${sname(u)}`;
+    tip.style.display = 'block'; tip.style.left = (e.clientX - r.left) + 'px'; tip.style.top = (e.clientY - r.top) + 'px';
+  } else tip.style.display = 'none';
+});
+canvas.addEventListener('pointerleave', () => { hovered = null; tip.style.display = 'none'; paint(); if (!selected) show(null); });
+let down = null;
+canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  const u = pick(e); select(u === selected ? null : u, false);
+});
+
+function slab(poly, h) {
+  const s = new THREE.Shape(poly.map(p => new THREE.Vector2(p[0], p[1])));
+  const g = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false });
+  g.rotateX(-Math.PI / 2); return g;
+}
+const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
+async function loadModel(n) {
+  const data = await fetch(n === 'shell' ? 'shell.json' : `model_${n}.json`).then(r => r.json()), grp = new THREE.Group();
+  for (const g of data) {
+    const q = new Uint16Array(bytes(g.pos)), p = new Float32Array(q.length);
+    for (let i = 0; i < q.length; i++) p[i] = g.min[i % 3] + q[i] * g.scale[i % 3];
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    geo.setIndex(new THREE.BufferAttribute(new Uint32Array(bytes(g.idx)), 1));
+    grp.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: new THREE.Color(...g.color), roughness: 0.85, flatShading: true,
+      side: THREE.DoubleSide, transparent: g.opacity < 1, opacity: g.opacity, depthWrite: g.opacity >= 1 })));
+  }
+  for (const poly of common[n] || []) { const m = new THREE.Mesh(slab(poly, 0.06), new THREE.MeshBasicMaterial({ color: 0x9aa3a0, transparent: true, opacity: 0.35, depthWrite: false })); m.position.y = 0.04; grp.add(m); }
+  return grp;
+}
+let loadToken = 0;
+async function setLevel(n) {
+  level = n; const token = ++loadToken;
+  document.querySelectorAll('#levels button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.n === n)));
+  for (const g of models.values()) g.visible = false;
+  if (shell) shell.visible = n === '' && ext;
+  $('#vext').hidden = n !== '';
+  if (selected && !inScope(selected)) { selected = null; show(null); } else show(selected);
+  paint();
+  controls.target.set(0, n ? 0 : 8, 0);
+  if (n) camera.position.set(-70, 95, 120); else camera.position.set(-100, 85, 155);
+  $('#v3d').setAttribute('aria-pressed', 'true'); $('#vtop').setAttribute('aria-pressed', 'false'); controls.update();
+  if (!n) return;
+  if (!models.has(n)) {
+    note.textContent = 'Loading the walls of this level…'; note.hidden = false;
+    try { const g = await loadModel(n); models.set(n, g); scene.add(g); }
+    catch (e) { note.textContent = 'The walls of this level could not be loaded. Pick the level again to retry.'; console.error(e); return; }
+  }
+  if (token === loadToken) { note.hidden = true; models.get(n).visible = true; } else models.get(n).visible = false;
+}
+const note = document.createElement('div'); note.id = 'msg2'; note.hidden = true;
+note.style.cssText = 'position:absolute;left:50%;top:60px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 12px;font-size:13px;color:var(--muted)';
+stage.append(note);
+
+async function load() {
+  const [u, c] = await Promise.all(['units.json', 'common.json'].map(f => fetch(f).then(r => r.json())));
+  common = c;
+  const ORD = { home: 0, shop: 1, storage: 2, parking: 3 };
+  units = u.sort((a, b) => ORD[a.kind] - ORD[b.kind] || (a.block || 0) - (b.block || 0) || (a.kind === 'home' ? a.elev - b.elev : b.elev - a.elev) || a.code.localeCompare(b.code));
+  for (const x of units) {
+    x.cx = x.poly.reduce((s, p) => s + p[0], 0) / x.poly.length;
+    x.cz = -x.poly.reduce((s, p) => s + p[1], 0) / x.poly.length;
+    const m = new THREE.Mesh(slab(x.poly, 1), new THREE.MeshLambertMaterial({ transparent: true, depthWrite: true }));
+    m.userData.u = x; meshes.push(m); scene.add(m);
+  }
+  const lv = new Map(), kinds = new Map();
+  for (const x of units) { lv.set(x.lv, x); if (!kinds.has(x.lv)) kinds.set(x.lv, new Set()); kinds.get(x.lv).add(x.kind); }
+  const what = k => { const s = kinds.get(k), w = []; if (s.has('shop')) w.push('shops'); if (s.has('parking')) w.push('parking'); return w.length ? ' · ' + w.join(', ') : ''; };
+  const keys = [...lv.keys()].sort((a, b) => lv.get(b).elev - lv.get(a).elev), box = $('#levels');
+  const add = (n, text) => { const b = document.createElement('button'); b.dataset.n = n; b.textContent = text; b.setAttribute('aria-pressed', String(n === '')); b.onclick = () => setLevel(n); box.append(b); };
+  add('', 'All levels');
+  for (const k of keys) add(k, `${sign(lv.get(k).elev)} m` + what(k));
+  const cnt = k => units.filter(x => x.kind === k).length;
+  $('#sub').textContent = `${cnt('home')} homes, ${cnt('shop')} shops, ${cnt('storage')} storage units and ${cnt('parking')} parking spaces on ${keys.length} levels, read from the architect's 3D model and floor plans.`;
+  const list = $('#list');
+  units.forEach((x, i) => {
+    const li = document.createElement('li'); li.dataset.i = i;
+    const b = document.createElement('button');
+    b.innerHTML = `<span><span class="dot" style="background:var(${STATUS[x.status][1]})"></span>${x.code}</span><span class="a">${x.kind === 'shop' ? x.name : label(x)}</span><span>${fmt(x.area)} m²</span>`;
+    b.onclick = () => select(x === selected ? null : x, true);
+    li.append(b); list.append(li);
+  });
+  msg.remove(); setLevel('');
+  note.textContent = 'Loading the building exterior…'; note.hidden = false;
+  loadModel('shell').then(g => { shell = g; shell.position.y = -0.0; scene.add(shell); shell.visible = level === '' && ext; if (level === '') note.hidden = true; paint(); })
+    .catch(e => { if (level === '') note.hidden = true; ext = false; $('#vext').hidden = true; console.error(e); paint(); });
+}
+load().catch(e => { msg.textContent = 'The homes could not be loaded. Reload the page to try again.'; console.error(e); });
+
+new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paint);
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+</script>
+</body>
+</html>

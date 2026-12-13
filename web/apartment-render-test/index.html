@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HAB 20 apartment render test</title>
+<meta name="claude:search" content="Render test of one three-room apartment in HAB 20, block 1, level +10 m. A 360° view of the living room that you drag to look around, four still images, render times, and a list of which project materials were used where. Unfurnished first pass, light page with large images.">
+<style>
+:root{--bg:#f4f2ee;--panel:#fff;--ink:#1d1c1a;--mut:#6b6862;--line:#dcd8d0;--acc:#5a2238}
+@media (prefers-color-scheme:dark){:root{--bg:#171615;--panel:#211f1e;--ink:#ece9e4;--mut:#a09b93;--line:#35322f;--acc:#d9a3b6}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:28px 20px 64px}
+h1{font-size:28px;line-height:1.2;margin:0 0 6px;font-weight:650;letter-spacing:-.01em}
+h2{font-size:19px;margin:44px 0 12px;font-weight:650}
+p{margin:0 0 12px}
+.mut{color:var(--mut)}
+img{display:block;width:100%;height:auto;border-radius:6px;background:var(--line)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.tag{display:inline-block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);border:1px solid var(--acc);border-radius:99px;padding:2px 10px;margin-bottom:12px}
+.lead{max-width:760px;font-size:17px}
+</style>
+<span class="tag">Test · unfurnished first pass</span>
+<h1>HAB 20 · three-room apartment, block 1, level +10 m</h1>
+<p class="lead mut">Rendered in Blender on your PC from the architect's model, with the project's own textures. Shell, kitchen, lighting and the real view across the courtyard are in; loose furniture and bathroom fittings are not yet.</p>
+
+<style>
+#pano{position:relative;height:min(62vh,640px);min-height:320px;border-radius:6px;overflow:hidden;background:#222;cursor:grab;touch-action:pan-y}
+#pano:active{cursor:grabbing}
+#pano canvas{display:block;width:100%;height:100%}
+#pano .hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:#fff;background:rgba(0,0,0,.45);padding:3px 10px;border-radius:99px;pointer-events:none}
+#pano .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ddd;font-size:14px}
+</style>
+<h2>Look around the living room</h2>
+<div id="pano"><div class="msg" id="panomsg">Loading 360° view…</div><div class="hint">Drag to look around · scroll to zoom</div></div>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0}
+figcaption{font-size:13.5px;color:var(--mut);padding:6px 2px 0}
+</style>
+<h2>Stills</h2>
+<div class="grid">
+<figure><img src="living_1.jpg" alt="Living room looking towards the loggia and kitchen" width="1920" height="1080"><figcaption>Living room towards the loggia and kitchen</figcaption></figure>
+<figure><img src="kitchen.jpg" alt="Kitchen run along the wall, as placed on the architect's plan" width="1920" height="1080"><figcaption>Kitchen, placed where the architect's plan shows it</figcaption></figure>
+<figure><img src="living_2.jpg" alt="Living room seen from the kitchen" width="1920" height="1080"><figcaption>Living room from the kitchen side</figcaption></figure>
+<figure><img src="bedroom_1.jpg" alt="Bedroom with the courtyard view" width="1920" height="1080"><figcaption>Bedroom with the courtyard view</figcaption></figure>
+</div>
+
+<style>
+table{border-collapse:collapse;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden;font-size:15px}
+th,td{text-align:left;padding:9px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);font-weight:600}
+tr:last-child td{border-bottom:0}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.wrap{overflow-x:auto}
+</style>
+<h2>Render time on your PC</h2>
+<p class="mut">RTX 5060 Ti, Blender 5.2 Cycles with OptiX. Final-quality settings, no render farm.</p>
+<div class="wrap"><table>
+<tr><th>Image</th><th>Size</th><th>Time</th></tr>
+<tr><td>Each still</td><td class="n">1920 × 1080</td><td class="n">105–115 s</td></tr>
+<tr><td>360° view</td><td class="n">4096 × 2048</td><td class="n">177 s</td></tr>
+<tr><td>Preview while working</td><td class="n">960 × 540</td><td class="n">2–3 s</td></tr>
+</table></div>
+
+<h2>Materials</h2>
+<p class="mut">From the project's texture folder unless marked as my choice.</p>
+<div class="wrap"><table>
+<tr><th>Where</th><th>Material</th><th>Note</th></tr>
+<tr><td>Floors in rooms</td><td>Light oak (90-oak-light-wood)</td><td>The plan says “Parket”. The model had a red mahogany placeholder; I used the project's light oak, laid as planks.</td></tr>
+<tr><td>Bathroom, WC, storage floors</td><td>Earthtech Fog Ground Comfort</td><td>The plan says “Pllaka”.</td></tr>
+<tr><td>Bathroom walls</td><td>Bera and Beren Light Grey, 120 × 270 slabs</td><td>Not shown yet: these rooms still need fittings.</td></tr>
+<tr><td>Loggia floor</td><td>Pllak stone tile</td><td></td></tr>
+<tr><td>Kitchen worktop and splashback</td><td>Bottega Blend Almond</td><td>The kitchen itself is my model; the layout follows the plan.</td></tr>
+<tr><td>Kitchen base and tall units</td><td>Gentas 3239 dark ash</td><td></td></tr>
+<tr><td>Kitchen wall units</td><td>Light oak</td><td></td></tr>
+<tr><td>Window frames</td><td>Anthracite, Gentas dark ash tone</td><td>My choice: the model has brushed stainless steel here.</td></tr>
+<tr><td>Walls and ceilings</td><td>White paint, white stucco</td><td>As in the model.</td></tr>
+<tr><td>View outside</td><td>The building's own facades</td><td>Geometry of the opposite wing with flat colours, not yet textured.</td></tr>
+</table></div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+const box = document.getElementById('pano'), msg = document.getElementById('panomsg');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({antialias:true}); } catch (e) { msg.textContent = 'This browser cannot show the 360° view.'; }
+if (renderer) {
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  box.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(75, 2, 0.1, 100);
+  const geo = new THREE.SphereGeometry(10, 64, 40); geo.scale(-1, 1, 1);
+  let lon = 195, lat = -3, fov = 80, dirty = true;
+  new THREE.TextureLoader().load('pano_living.jpg', t => {
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    scene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({map:t}))); msg.remove(); dirty = true;
+  }, undefined, () => { msg.textContent = 'The 360° image did not load.'; });
+  function size(){ const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; dirty = true; }
+  new ResizeObserver(size).observe(box); size();
+  let drag = null;
+  box.addEventListener('pointerdown', e => { drag = {x:e.clientX, y:e.clientY, lon, lat}; box.setPointerCapture(e.pointerId); });
+  box.addEventListener('pointermove', e => { if (!drag) return; const k = fov / box.clientHeight;
+    lon = drag.lon - (e.clientX - drag.x) * k; lat = Math.max(-85, Math.min(85, drag.lat + (e.clientY - drag.y) * k)); dirty = true; });
+  box.addEventListener('pointerup', () => { drag = null; });
+  box.addEventListener('pointercancel', () => { drag = null; });
+  box.addEventListener('wheel', e => { e.preventDefault(); fov = Math.max(35, Math.min(95, fov + e.deltaY * 0.03)); dirty = true; }, {passive:false});
+  window.__pano = (a, b) => { lon = a; lat = b; dirty = true; };
+  (function loop(){ requestAnimationFrame(loop); if (!dirty) return; dirty = false;
+    const phi = THREE.MathUtils.degToRad(90 - lat), th = THREE.MathUtils.degToRad(lon);
+    cam.fov = fov; cam.updateProjectionMatrix();
+    cam.lookAt(Math.sin(phi) * Math.cos(th), Math.cos(phi), Math.sin(phi) * Math.sin(th)); renderer.render(scene, cam); })();
+}
+</script>
+</main>
+</body>
+</html>

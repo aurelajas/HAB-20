@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HAB 20 apartment live 3D</title>
+<meta name="claude:search" content="Live 3D view of one three-room apartment in HAB 20, block 1, level +10 m, with lighting baked in Blender. Rotate the apartment as a dollhouse from above, or step inside a room, drag to look around and click the floor to move. Unfurnished test with kitchen, daylight and the courtyard view.">
+<style>
+:root{--bg:#e9e6e0;--panel:rgba(255,255,255,.9);--ink:#1d1c1a;--mut:#66625c;--line:#d5d0c7;--acc:#5a2238;--on:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1a19;--panel:rgba(34,32,31,.9);--ink:#ece9e4;--mut:#a7a299;--line:#3a3633;--acc:#e0aabd;--on:#1b1a19}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#stage{position:fixed;inset:0;touch-action:none;cursor:grab}
+#stage.inside{cursor:crosshair}
+#stage canvas{display:block;width:100%;height:100%}
+#load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--bg);z-index:5;transition:opacity .5s}
+#load.done{opacity:0;pointer-events:none}
+#bar{width:220px;height:3px;background:var(--line);border-radius:2px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+</style>
+<div id="stage"></div>
+<div id="load"><div>Loading the apartment…</div><div id="bar"><i></i></div><div id="loadmsg" style="color:var(--mut);font-size:13px"></div></div>
+
+<style>
+.top{position:fixed;left:14px;top:12px;right:14px;display:flex;gap:10px;align-items:flex-start;justify-content:space-between;pointer-events:none;z-index:2}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 13px;pointer-events:auto;backdrop-filter:blur(8px)}
+.card h1{font-size:15px;margin:0;font-weight:650}
+.card p{margin:2px 0 0;font-size:12.5px;color:var(--mut)}
+.tag{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--acc)}
+.seg{display:flex;padding:3px;gap:3px}
+.seg button{border:0;background:transparent;border-radius:7px;padding:6px 13px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--on)}
+</style>
+<div class="top">
+  <div class="card"><div class="tag">Test · unfurnished</div><h1>HAB 20 · three-room apartment</h1><p>Block 1 · level +10 m · 108.14 m² on plan</p></div>
+  <div class="card seg" role="group" aria-label="View"><button id="mDoll" aria-pressed="true">Dollhouse</button><button id="mIn" aria-pressed="false">Inside</button></div>
+</div>
+
+<style>
+.bottom{position:fixed;left:0;right:0;bottom:12px;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;z-index:2;padding:0 10px}
+.rooms{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;pointer-events:auto}
+.rooms button{border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:6px 13px;cursor:pointer;backdrop-filter:blur(8px)}
+.rooms button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+#hint{font-size:12.5px;color:#fff;background:rgba(0,0,0,.5);padding:3px 11px;border-radius:99px}
+</style>
+<div class="bottom">
+  <div id="hint">Drag to rotate · scroll to zoom</div>
+  <div class="rooms" id="rooms"></div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const stage = document.getElementById('stage'), loadEl = document.getElementById('load'), barEl = document.querySelector('#bar i'), msgEl = document.getElementById('loadmsg');
+const hint = document.getElementById('hint');
+const EYE = 1.55, C0 = [43.5, 58.85];
+const W = (x, y) => new THREE.Vector3(x - C0[0], 0, -(y - C0[1]));           // plan metres -> scene
+const ROOMS = [
+  {name:'Living room', at:[47.0,60.4], look:[44.6,56.2]},
+  {name:'Kitchen', at:[46.3,57.9], look:[43.9,56.6]},
+  {name:'Bedroom 1', at:[38.2,58.4], look:[39.6,54.9]},
+  {name:'Bedroom 2', at:[43.0,58.5], look:[41.9,54.9]},
+  {name:'Hall', at:[38.6,59.95], look:[44.0,59.95]},
+  {name:'Bathroom', at:[40.7,61.1], look:[39.6,62.8]},
+  {name:'Loggia', at:[48.3,56.6], look:[48.0,50.0]},
+];
+let renderer;
+try { renderer = new THREE.WebGLRenderer({antialias:true}); } catch (e) { msgEl.textContent = 'This browser cannot show 3D.'; }
+if (renderer) start();
+
+function start(){
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  stage.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(50, 1, 0.05, 400);
+  const orbit = new OrbitControls(cam, renderer.domElement);
+  orbit.target.set(0, 0.6, 0); orbit.enableDamping = true; orbit.dampingFactor = 0.08; orbit.maxPolarAngle = Math.PI * 0.46; orbit.minDistance = 6; orbit.maxDistance = 40;
+  cam.position.set(7, 15, 13);
+  let dirty = true; orbit.addEventListener('change', () => dirty = true);
+  const bgCol = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#e9e6e0');
+  scene.background = bgCol;
+
+  const manager = new THREE.LoadingManager(); let total = 7, done = 0;
+  const tick = () => { done++; barEl.style.width = Math.round(100 * done / total) + '%'; };
+  const tl = new THREE.TextureLoader();
+  const tex = (url, mip = true) => new Promise((res, rej) => tl.load(url, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); if (!mip) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } tick(); res(t); }, undefined, () => rej(new Error(url))));
+  const f32 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Float32Array(u.buffer); };
+  const geom = g => { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.BufferAttribute(f32(g.pos), 3)); if (g.uv) ge.setAttribute('uv', new THREE.BufferAttribute(f32(g.uv), 2)); if (g.nor) ge.setAttribute('normal', new THREE.BufferAttribute(f32(g.nor), 3)); return ge; };
+
+  const ceilings = [], walk = []; let sky = null;
+  Promise.all([
+    fetch('apartment.json').then(r => r.json()).then(j => { tick(); return j; }),
+    tex('atlas_room.jpg'), tex('atlas_detail.jpg'), tex('atlas_floor.jpg'), tex('atlas_kitchen.jpg'), tex('sky_out.jpg', false), tex('env_in.jpg', false)
+  ]).then(([data, tRoom, tDetail, tFloor, tKitchen, tSky, tEnv]) => {
+    tSky.mapping = THREE.EquirectangularReflectionMapping; sky = tSky;
+    tEnv.mapping = THREE.EquirectangularReflectionMapping;
+    const pm = new THREE.PMREMGenerator(renderer); const env = pm.fromEquirectangular(tEnv).texture; pm.dispose();
+    const M = data.meshes;
+    const baked = t => new THREE.MeshBasicMaterial({map:t});
+    const add = (g, mat, isCeil) => { if (!g) return null; const m = new THREE.Mesh(geom(g), mat); scene.add(m); if (isCeil) ceilings.push(m); return m; };
+    const mRoom = baked(tRoom), mDetail = baked(tDetail), mKit = baked(tKitchen);
+    walk.push(add(M.room.baked, mRoom)); add(M.room.ceiling, mRoom, true);
+    walk.push(add(M.detail.baked, mDetail)); add(M.detail.ceiling, mDetail, true);
+    walk.push(add(M.floor.baked, baked(tFloor)));
+    walk.push(add(M.kitchen.baked, mKit)); add(M.kitchen.ceiling, mKit, true);
+    add(M.kitchen.steel, new THREE.MeshStandardMaterial({color:0xc4c4c4, metalness:1, roughness:0.3, envMap:env}));
+    add(M.kitchen.blackglass, new THREE.MeshStandardMaterial({color:0x060606, metalness:0, roughness:0.05, envMap:env, envMapIntensity:1.2}));
+    add(M.led.baked, new THREE.MeshBasicMaterial({color:0xfff0d8}));
+    add(M.spots.baked, new THREE.MeshBasicMaterial({color:0xfffaf0}), true);
+    const gm = new THREE.MeshStandardMaterial({color:0xffffff, metalness:0, roughness:0.03, envMap:env, envMapIntensity:1.4, transparent:true, opacity:0.14, depthWrite:false, side:THREE.DoubleSide});
+    for (const p of M.glass.parts) { const m = add(p, gm); m.renderOrder = 2; }
+    const sill = new THREE.MeshStandardMaterial({color:0xb9b6b0, metalness:1, roughness:0.38, envMap:env});
+    for (const [x0, y0, x1, y1] of [[40.17,60.57,41.05,60.76],[41.89,60.57,42.76,60.76],[43.01,60.57,43.88,60.76]]) {   // metal strips where oak meets tile
+      const b = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0 + 0.04, 0.006, y1 - y0 + 0.04), sill); b.position.copy(W((x0 + x1) / 2, (y0 + y1) / 2)); b.position.y = 0.002; scene.add(b); }
+    setMode('doll'); loadEl.classList.add('done'); dirty = true;
+  }).catch(e => { msgEl.textContent = 'Could not load: ' + e.message; });
+
+  // ---- modes
+  let mode = 'doll', yaw = 0, pitch = 0, fly = null;
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.2, 40), new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.85, depthTest:false}));
+  ring.rotation.x = -Math.PI / 2; ring.visible = false; ring.renderOrder = 5; scene.add(ring);
+  const bDoll = document.getElementById('mDoll'), bIn = document.getElementById('mIn'), roomsEl = document.getElementById('rooms');
+  ROOMS.forEach((r, i) => { const b = document.createElement('button'); b.textContent = r.name; b.setAttribute('aria-pressed', 'false'); b.onclick = () => goRoom(i); roomsEl.appendChild(b); });
+  function mark(i){ [...roomsEl.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i ? 'true' : 'false')); }
+  function setMode(m){
+    mode = m; const ins = m === 'in';
+    bDoll.setAttribute('aria-pressed', String(!ins)); bIn.setAttribute('aria-pressed', String(ins));
+    ceilings.forEach(c => c.visible = ins); orbit.enabled = !ins; stage.classList.toggle('inside', ins); ring.visible = false;
+    scene.background = ins && sky ? sky : bgCol;
+    hint.textContent = ins ? 'Drag to look · click the floor to move' : 'Drag to rotate · scroll to zoom';
+    if (ins) { cam.fov = 72; cam.near = 0.05; } else { cam.fov = 50; cam.position.set(7, 15, 13); orbit.target.set(0, 0.6, 0); orbit.update(); mark(-1); }
+    cam.updateProjectionMatrix(); dirty = true;
+  }
+  function aim(){ const d = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)); cam.lookAt(cam.position.clone().add(d)); dirty = true; }
+  function goRoom(i){
+    const r = ROOMS[i], p = W(...r.at), l = W(...r.look); if (mode !== 'in') setMode('in');
+    cam.position.set(p.x, EYE, p.z); yaw = Math.atan2(l.x - p.x, -(l.z - p.z)); pitch = -0.06; fly = null; aim(); mark(i);
+  }
+  bDoll.onclick = () => setMode('doll'); bIn.onclick = () => goRoom(0);
+
+  // ---- inside: look and click-to-move
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let drag = null;
+  const el = renderer.domElement;
+  function floorHit(e){
+    const r = el.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, cam);
+    const h = ray.intersectObjects(walk.filter(Boolean), false)[0];
+    if (!h || h.point.y > 0.06 || !h.face || h.face.normal.y < 0.9 || h.distance > 14) return null; return h.point;
+  }
+  el.addEventListener('pointerdown', e => { if (mode !== 'in') return; drag = {x:e.clientX, y:e.clientY, yaw, pitch, moved:false}; el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointermove', e => {
+    if (mode !== 'in') return;
+    if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 5) drag.moved = true;
+      const k = THREE.MathUtils.degToRad(cam.fov) / el.clientHeight; yaw = drag.yaw - dx * k; pitch = Math.max(-1.3, Math.min(1.3, drag.pitch + dy * k)); ring.visible = false; aim(); }
+    else if (e.pointerType === 'mouse') { const p = floorHit(e); ring.visible = !!p; if (p) ring.position.set(p.x, 0.012, p.z); dirty = true; }
+  });
+  el.addEventListener('pointerup', e => {
+    if (mode !== 'in' || !drag) return; const d = drag; drag = null;
+    if (!d.moved) { const p = floorHit(e); if (p) { fly = {from:cam.position.clone(), to:new THREE.Vector3(p.x, EYE, p.z), t:0}; mark(-1); } }
+  });
+  el.addEventListener('pointercancel', () => drag = null);
+  el.addEventListener('wheel', e => { if (mode !== 'in') return; e.preventDefault(); cam.fov = Math.max(40, Math.min(90, cam.fov + e.deltaY * 0.03)); cam.updateProjectionMatrix(); dirty = true; }, {passive:false});
+
+  function size(){ const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); dirty = true; }
+  new ResizeObserver(size).observe(stage); size();
+  window.__live = { setMode, goRoom, look:(y, p) => { yaw = y; pitch = p; aim(); }, orbitTo:(x, y, z) => { cam.position.set(x, y, z); orbit.update(); dirty = true; } };
+  let last = performance.now();
+  (function loop(now){ requestAnimationFrame(loop); const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
+    if (mode === 'doll') orbit.update();
+    if (fly) { fly.t = Math.min(1, fly.t + dt / 0.7); const k = fly.t * fly.t * (3 - 2 * fly.t); cam.position.lerpVectors(fly.from, fly.to, k); if (fly.t >= 1) fly = null; aim(); }
+    if (!dirty) return; dirty = false; renderer.render(scene, cam); })(last);
+}
+</script>
+</body>
+</html>
