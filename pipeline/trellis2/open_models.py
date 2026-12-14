@@ -33,4 +33,5 @@ _BiRefNet = rembg.BiRefNet
 class OpenBiRefNet(_BiRefNet):
     def __init__(self, model_name: str = 'ZhengPeng7/BiRefNet'):
         super().__init__(model_name='ZhengPeng7/BiRefNet')
+        self.model.float()                      # the open weights load as half precision; the pipeline feeds float32
 rembg.BiRefNet = OpenBiRefNet

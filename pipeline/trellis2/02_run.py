@@ -1,5 +1,6 @@
 # Image -> 3D with TRELLIS.2, then turntable stills for judging and a GLB.
-# Usage: python 02_run.py <image> <out_dir> [resolution: 512|1024|1536] [seed]
+# Usage (from the TRELLIS.2 folder): PYTHONPATH=$PWD python 02_run.py <image> <out_dir> [resolution: 512|1024|1536] [seed]
+# Needs opencv-python-headless 4.x (5.x could not read the .exr light maps) and flash-attn installed with --no-build-isolation.
 import os, sys, time, json
 os.environ['OPENCV_IO_ENABLE_OPENEXR'] = '1'
 os.environ['PYTORCH_CUDA_ALLOC_CONF'] = 'expandable_segments:True'
@@ -18,7 +19,7 @@ res = sys.argv[3] if len(sys.argv) > 3 else '1024'
 seed = int(sys.argv[4]) if len(sys.argv) > 4 else 42
 os.makedirs(out, exist_ok=True)
 t0 = time.time()
-envmap = EnvMap(torch.tensor(cv2.cvtColor(cv2.imread('assets/hdri/forest.exr', cv2.IMREAD_UNCHANGED), cv2.COLOR_BGR2RGB), dtype=torch.float32, device='cuda'))
+envmap = EnvMap(torch.tensor(cv2.cvtColor(cv2.imread('assets/hdri/' + os.environ.get('HAB_ENV', 'studio') + '.exr', cv2.IMREAD_UNCHANGED), cv2.COLOR_BGR2RGB), dtype=torch.float32, device='cuda'))
 pipe = Trellis2ImageTo3DPipeline.from_pretrained('microsoft/TRELLIS.2-4B'); pipe.cuda()
 print('loaded in', round(time.time() - t0), 's', flush=True)
 image = Image.open(img_path)
