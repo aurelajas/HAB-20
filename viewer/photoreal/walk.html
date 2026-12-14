@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>HAB 20 - Photoreal living room (test)</title>
+<meta name="claude:search" content="A photoreal walk-through of a furnished apartment living room, dining area and kitchen, made from rendered views of a 3D model. Drag to look around and tap the floor or use the arrow keys to walk. Warm oak slat wall, travertine shelf, beige sofa and leather chairs in soft daylight. Gaussian splat virtual tour.">
 <style>
   html,body{margin:0;height:100%;background:#15130f;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#f3eee6}
   canvas{display:block;width:100vw;height:100vh;touch-action:none;cursor:grab}
@@ -37,7 +38,7 @@ import { SparkRenderer, SplatMesh } from '@sparkjsdev/spark';
 
 const MASK = {"x0":-2.6999999999999957,"y0":-5.200000000000003,"step":0.1,"nx":53,"ny":82,"rows":["00000000000000000000000000000000000000000000000000000","00000000000000000000000000000000000000000000000000000","00000000000000000000000000000000000000000000000000000","00000111111000000000011111000000000000000000000000000","00000111111111000000001111000000000000000000000000000","00000111111111000000001111000000000000000000000000000","00000111111110000000000111000000000000000000000000000","00000111111110000000000111000000000000000000000000000","00000111111110000000000111000000000000000000000000000","00000111111100000000000011000000000000000000000000000","00000111100111000000001110000000000000000000000000000","00000110000000000000000000000000000000000000000000000","00000100000000000000000000000000000000000000000000000","00000100000000000000000000000000000000000000000000000","00000000000000000000000000000000000000000000000000000","00000000000000000000000000000000000000000000000000000","00000000000000000000000000000000000000000000000000000","00000100000000000000000000000000000000000000000000000","00000100000000000000000000000000000000000000000000000","00000110000000000000000000000000000000000000000000000","00000111100111000000001110000000000000000000000000000","00000111111100000000000011000000000000000000000000000","00000111111110000000000111000000000000000000000000000","00000111111110000000000111000000000000000000000000000","00000111111110000000000111000000000000000000000000000","00000111111111000000001111100000000000000000000000000","00000111111111000000001111100000000000000000000000000","00000111111111100000011111100000000000000000000000000","00000111111111111111111111110000000111000000000000000","00000111111111111111111111110000000010000000000000000","00000111111111111111111111111101011111000000000000000","00000111111111111111111111111111111111111111111111000","00000111111111111111111111111111111111111111111111000","00000111111111111111111111111111111111111111111111000","00000111111111111111111111111111111111111111111111100","00000111111111111111111111111111111111111111111111100","00000111111111111111111111111111111111111111111111100","00000111111110000000001000000000000000000011111111100","00000111111000000000000000000000000000000000111111100","00000111111000000000000000000000000000000000111111100","00000111110000000000000000000000000000000000011111100","00000111110000000000000000000000000000000000011111100","00000111110000000000000000000000000000000000011111100","00000111110000000000000000000000000000000000011111100","00000111110000000000000000000000000000000000011111100","00000111110000000000000000000000000000000000001111100","00001111110000000000000000000000000000000000011111100","00001111100000000000000000000000000000000000011111100","00111111100000000000000000000000000000000000011111100","11111111100000000000000000000000000000000000011111100","11111111110000000000001111111111111100000000000111100","11111111111000000000001111111111111110000000000000100","11111111111110001111111111111111111111100000000001100","11111111111111111111111111111111111111100000000000100","11111111111111111111111111111111111111100000000000100","01111111111111111111111111111111111111100000000000000","00011111111111111111111111111111111111100000000000000","00011111111111111111110001111111111111100000000000000","00001111111111111111000000000000011111110000000000000","00001111111111111111100000000000001111110000000000000","00001111111111111110000000000000001111110000000000000","00001111111111111111000000000000000111111000000001000","00001111111111111111000000000000000111111000000001000","00001111111111111111110000000000001111110000000000000","00001111111111111111110000000000001111110000000000000","00001111111111111111111111100000011111110000000000000","00001111111111111111111111111111111111100000000000000","00001111111111111111111111111111111111100000000000000","00001111111111111111111111111111111111100000000000000","00001111111111111111111111111111111111100000000000100","00001111111111111111111111111111111111100000000000000","00001111111111111111111111111111111111110000000000100","00001111111111111111111111111111111111110000000000000","00001111111111111111111111111111111111111110000000000","00001111111111111111111111111111111111111111100000000","00001111111111111111111111111111111111111110000000000","00001111111111110110001111111111111100101011000000000","00001111111111010000000011111111110000000000000000000","00001111111100000000000000000000000000000000000000000","00001111100000000000000000000000000000000000000000000","00000000000000000000000000000000000000000000000000000","00000000000000000000000000000000000000000000000000000"]};
 const q = new URLSearchParams(location.search);
-const SPLAT = q.get('splat') || 'living_v1.spz';
+const SPLAT = q.get('splat') || 'splat/meta.json';
 const EYE = 1.5;
 const errEl = document.getElementById('err');
 window.addEventListener('error', e => { errEl.textContent = String(e.message || e); });
@@ -48,7 +49,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x15130f);
+scene.background = new THREE.Color(0xe7e2da);   // daylight tone behind any gap
 const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.05, 200);
 const spark = new SparkRenderer({ renderer });
 scene.add(spark);
@@ -57,8 +58,52 @@ scene.add(spark);
 const room = new THREE.Group();
 room.rotation.x = -Math.PI / 2;
 scene.add(room);
-const splat = new SplatMesh({ url: SPLAT });
-room.add(splat);
+// The splat is stored as SOG web images (meta.json + .webp). Spark reads a SOG
+// bundle as one zip, so the page fetches the parts and packs them, uncompressed.
+const CRC = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(files) {          // files: [{name, data:Uint8Array}]
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  for (const f of files) {
+    const nm = enc.encode(f.name), crc = crc32(f.data), n = f.data.length;
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint32(14, crc, true);
+    h.setUint32(18, n, true); h.setUint32(22, n, true); h.setUint16(26, nm.length, true);
+    parts.push(new Uint8Array(h.buffer), nm, f.data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint32(16, crc, true);
+    c.setUint32(20, n, true); c.setUint32(24, n, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+    cen.push(new Uint8Array(c.buffer), nm); off += 30 + nm.length + n;
+  }
+  const cenLen = cen.reduce((a, b) => a + b.length, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+  e.setUint32(12, cenLen, true); e.setUint32(16, off, true);
+  const all = [...parts, ...cen, new Uint8Array(e.buffer)], out = new Uint8Array(all.reduce((a, b) => a + b.length, 0));
+  let p = 0; for (const a of all) { out.set(a, p); p += a.length; } return out;
+}
+let gotBytes = 0, totalBytes = 0;
+async function fetchBytes(u) {
+  const r = await fetch(u); if (!r.ok) throw new Error('Could not load ' + u + ' (' + r.status + ')');
+  const reader = r.body.getReader(), chunks = []; let n = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); n += value.length; gotBytes += value.length; }
+  const b = new Uint8Array(n); let p = 0; for (const c of chunks) { b.set(c, p); p += c.length; } return b;
+}
+async function loadSog(metaUrl) {
+  const base = metaUrl.slice(0, metaUrl.lastIndexOf('/') + 1);
+  const metaBytes = await fetchBytes(metaUrl), meta = JSON.parse(new TextDecoder().decode(metaBytes));
+  const names = [...new Set(Object.values(meta).flatMap(v => (v && v.files) || []))];
+  totalBytes = 12000000;
+  const datas = await Promise.all(names.map(n => fetchBytes(base + n)));
+  return zipStore([{ name: 'meta.json', data: metaBytes }, ...names.map((n, i) => ({ name: n, data: datas[i] }))]);
+}
+let splat;
+const splatReady = (async () => {
+  splat = SPLAT.endsWith('meta.json')
+    ? new SplatMesh({ fileBytes: await loadSog(SPLAT), fileType: 'pcsogszip' })
+    : new SplatMesh({ url: SPLAT });
+  room.add(splat);
+  await (splat.initialized || Promise.resolve());
+})();
 
 // walkable area ------------------------------------------------------------
 function walkable(x, z) {            // three.js x,z  ->  plan x, y = -z
@@ -134,8 +179,8 @@ renderer.setAnimationLoop(frame);
 
 // loading state ----------------------------------------------------------------
 const bar = document.querySelector('#bar i'); let fake = 0;
-const tick = setInterval(() => { fake = Math.min(92, fake + (92 - fake) * 0.06); bar.style.width = fake + '%'; }, 200);
-(splat.initialized || Promise.resolve()).then(() => {
+const tick = setInterval(() => { const real = totalBytes ? 90 * Math.min(1, gotBytes / totalBytes) : 0; fake = Math.max(real, Math.min(95, fake + 0.15)); bar.style.width = fake + '%'; }, 200);
+splatReady.then(() => {
   clearInterval(tick); bar.style.width = '100%';
   setTimeout(() => document.getElementById('load').classList.add('hide'), 250);
   window.__ready = true;
