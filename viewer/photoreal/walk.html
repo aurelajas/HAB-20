@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>HAB 20 - Photoreal living room (test)</title>
+<style>
+  html,body{margin:0;height:100%;background:#15130f;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#f3eee6}
+  canvas{display:block;width:100vw;height:100vh;touch-action:none;cursor:grab}
+  canvas:active{cursor:grabbing}
+  #load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#15130f;z-index:5;transition:opacity .6s}
+  #load.hide{opacity:0;pointer-events:none}
+  #bar{width:220px;height:3px;background:#3a352c;border-radius:2px;overflow:hidden}
+  #bar i{display:block;height:100%;width:0;background:#d9b98a;transition:width .2s}
+  #hint{position:fixed;left:0;right:0;bottom:18px;margin-inline:auto;width:fit-content;max-width:92vw;padding:9px 16px;border-radius:999px;background:rgba(21,19,15,.62);backdrop-filter:blur(8px);font-size:13px;letter-spacing:.01em;text-align:center}
+  #back{position:fixed;top:12px;right:14px;z-index:6;color:#f3eee6;text-decoration:none;font-size:13.5px;padding:7px 14px;border-radius:999px;background:rgba(21,19,15,.62);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.16)}
+  #back:hover{border-color:#d9b98a}
+  #tag{position:fixed;top:16px;left:16px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.75}
+  #err{position:fixed;top:44px;left:16px;right:16px;font-size:13px;color:#ffb4a2;white-space:pre-wrap}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+  "@sparkjsdev/spark": "./vendor/spark.module.min.js"
+} }
+</script>
+</head>
+<body>
+<div id="load"><div>Loading the living room…</div><div id="bar"><i></i></div></div>
+<a id="back" href="index.html">← 3D model</a><div id="tag">HAB 20 · Living room · photoreal test</div>
+<div id="hint">Drag to look · tap the floor or use W A S D to walk</div>
+<div id="err"></div>
+<script type="module">
+import * as THREE from 'three';
+import { SparkRenderer, SplatMesh } from '@sparkjsdev/spark';
+
+const MASK = {"x0":-2.6999999999999957,"y0":-5.200000000000003,"step":0.1,"nx":53,"ny":82,"rows":["00000000000000000000000000000000000000000000000000000","00000000000000000000000000000000000000000000000000000","00000000000000000000000000000000000000000000000000000","00000111111000000000011111000000000000000000000000000","00000111111111000000001111000000000000000000000000000","00000111111111000000001111000000000000000000000000000","00000111111110000000000111000000000000000000000000000","00000111111110000000000111000000000000000000000000000","00000111111110000000000111000000000000000000000000000","00000111111100000000000011000000000000000000000000000","00000111100111000000001110000000000000000000000000000","00000110000000000000000000000000000000000000000000000","00000100000000000000000000000000000000000000000000000","00000100000000000000000000000000000000000000000000000","00000000000000000000000000000000000000000000000000000","00000000000000000000000000000000000000000000000000000","00000000000000000000000000000000000000000000000000000","00000100000000000000000000000000000000000000000000000","00000100000000000000000000000000000000000000000000000","00000110000000000000000000000000000000000000000000000","00000111100111000000001110000000000000000000000000000","00000111111100000000000011000000000000000000000000000","00000111111110000000000111000000000000000000000000000","00000111111110000000000111000000000000000000000000000","00000111111110000000000111000000000000000000000000000","00000111111111000000001111100000000000000000000000000","00000111111111000000001111100000000000000000000000000","00000111111111100000011111100000000000000000000000000","00000111111111111111111111110000000111000000000000000","00000111111111111111111111110000000010000000000000000","00000111111111111111111111111101011111000000000000000","00000111111111111111111111111111111111111111111111000","00000111111111111111111111111111111111111111111111000","00000111111111111111111111111111111111111111111111000","00000111111111111111111111111111111111111111111111100","00000111111111111111111111111111111111111111111111100","00000111111111111111111111111111111111111111111111100","00000111111110000000001000000000000000000011111111100","00000111111000000000000000000000000000000000111111100","00000111111000000000000000000000000000000000111111100","00000111110000000000000000000000000000000000011111100","00000111110000000000000000000000000000000000011111100","00000111110000000000000000000000000000000000011111100","00000111110000000000000000000000000000000000011111100","00000111110000000000000000000000000000000000011111100","00000111110000000000000000000000000000000000001111100","00001111110000000000000000000000000000000000011111100","00001111100000000000000000000000000000000000011111100","00111111100000000000000000000000000000000000011111100","11111111100000000000000000000000000000000000011111100","11111111110000000000001111111111111100000000000111100","11111111111000000000001111111111111110000000000000100","11111111111110001111111111111111111111100000000001100","11111111111111111111111111111111111111100000000000100","11111111111111111111111111111111111111100000000000100","01111111111111111111111111111111111111100000000000000","00011111111111111111111111111111111111100000000000000","00011111111111111111110001111111111111100000000000000","00001111111111111111000000000000011111110000000000000","00001111111111111111100000000000001111110000000000000","00001111111111111110000000000000001111110000000000000","00001111111111111111000000000000000111111000000001000","00001111111111111111000000000000000111111000000001000","00001111111111111111110000000000001111110000000000000","00001111111111111111110000000000001111110000000000000","00001111111111111111111111100000011111110000000000000","00001111111111111111111111111111111111100000000000000","00001111111111111111111111111111111111100000000000000","00001111111111111111111111111111111111100000000000000","00001111111111111111111111111111111111100000000000100","00001111111111111111111111111111111111100000000000000","00001111111111111111111111111111111111110000000000100","00001111111111111111111111111111111111110000000000000","00001111111111111111111111111111111111111110000000000","00001111111111111111111111111111111111111111100000000","00001111111111111111111111111111111111111110000000000","00001111111111110110001111111111111100101011000000000","00001111111111010000000011111111110000000000000000000","00001111111100000000000000000000000000000000000000000","00001111100000000000000000000000000000000000000000000","00000000000000000000000000000000000000000000000000000","00000000000000000000000000000000000000000000000000000"]};
+const q = new URLSearchParams(location.search);
+const SPLAT = q.get('splat') || 'living_v1.spz';
+const EYE = 1.5;
+const errEl = document.getElementById('err');
+window.addEventListener('error', e => { errEl.textContent = String(e.message || e); });
+window.addEventListener('unhandledrejection', e => { errEl.textContent = String(e.reason && e.reason.message || e.reason); });
+
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x15130f);
+const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.05, 200);
+const spark = new SparkRenderer({ renderer });
+scene.add(spark);
+
+// Blender data is Z-up, metres, origin at the room reference point on the floor.
+const room = new THREE.Group();
+room.rotation.x = -Math.PI / 2;
+scene.add(room);
+const splat = new SplatMesh({ url: SPLAT });
+room.add(splat);
+
+// walkable area ------------------------------------------------------------
+function walkable(x, z) {            // three.js x,z  ->  plan x, y = -z
+  if (!MASK) return true;
+  const i = Math.round((x - MASK.x0) / MASK.step), j = Math.round((-z - MASK.y0) / MASK.step);
+  return j >= 0 && j < MASK.ny && i >= 0 && i < MASK.nx && MASK.rows[j][i] === '1';
+}
+const pos = new THREE.Vector3(-2.3, EYE, -0.35);
+let yaw = Math.PI / 2 + 0.1, pitch = -0.04;   // forward = (sin yaw, 0, -cos yaw); start looking east
+let target = null;
+function tryMove(dx, dz) {
+  if (walkable(pos.x + dx, pos.z + dz)) { pos.x += dx; pos.z += dz; return true; }
+  if (walkable(pos.x + dx, pos.z)) { pos.x += dx; return true; }
+  if (walkable(pos.x, pos.z + dz)) { pos.z += dz; return true; }
+  return false;
+}
+
+// input ----------------------------------------------------------------------
+const el = renderer.domElement, keys = new Set();
+let drag = null, moved = 0;
+el.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; moved = 0; el.setPointerCapture(e.pointerId); });
+el.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag = { x: e.clientX, y: e.clientY };
+  moved += Math.abs(dx) + Math.abs(dy);
+  const k = 0.0042 * (camera.fov / 58);
+  yaw -= dx * k; pitch = Math.max(-1.0, Math.min(1.0, pitch + dy * k));
+});
+el.addEventListener('pointerup', e => {
+  if (drag && moved < 6) {       // a tap: walk to the floor point under the finger
+    const ndc = new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    const ray = new THREE.Raycaster(); ray.setFromCamera(ndc, camera);
+    const d = ray.ray.direction, o = ray.ray.origin;
+    if (d.y < -0.05) {
+      const t = -o.y / d.y, p = o.clone().addScaledVector(d, t);
+      if (walkable(p.x, p.z)) target = p;
+      else {                      // walk as far as possible toward it
+        const dir = p.clone().sub(pos); dir.y = 0; const len = dir.length(); dir.normalize();
+        let best = null;
+        for (let s = 0.2; s < len; s += 0.1) { const c = pos.clone().addScaledVector(dir, s); if (walkable(c.x, c.z)) best = c; else break; }
+        if (best) target = best;
+      }
+    }
+  }
+  drag = null;
+});
+addEventListener('keydown', e => { keys.add(e.code); target = null; });
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+
+// loop -----------------------------------------------------------------------
+const clock = new THREE.Clock();
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const f = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
+  const r = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0);
+  if (keys.has('ArrowLeft')) yaw -= 1.6 * dt;
+  if (keys.has('ArrowRight')) yaw += 1.6 * dt;
+  const fx = Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = Math.sin(yaw);
+  if (f || r) {
+    const sp = 1.6 * dt;
+    tryMove((fx * f + rx * r) * sp, (fz * f + rz * r) * sp);
+  } else if (target) {
+    const d = new THREE.Vector3(target.x - pos.x, 0, target.z - pos.z), len = d.length();
+    if (len < 0.03) target = null;
+    else { d.normalize(); const sp = Math.min(len, 2.2 * dt * Math.min(1, 0.35 + len)); if (!tryMove(d.x * sp, d.z * sp)) target = null; }
+  }
+  camera.position.copy(pos);
+  camera.rotation.set(0, 0, 0, 'YXZ'); camera.rotation.y = -yaw; camera.rotation.x = pitch;
+  renderer.render(scene, camera);
+}
+renderer.setAnimationLoop(frame);
+
+// loading state ----------------------------------------------------------------
+const bar = document.querySelector('#bar i'); let fake = 0;
+const tick = setInterval(() => { fake = Math.min(92, fake + (92 - fake) * 0.06); bar.style.width = fake + '%'; }, 200);
+(splat.initialized || Promise.resolve()).then(() => {
+  clearInterval(tick); bar.style.width = '100%';
+  setTimeout(() => document.getElementById('load').classList.add('hide'), 250);
+  window.__ready = true;
+});
+window.__view = { pos, set(y, p) { yaw = y; pitch = p; }, go(x, z) { pos.x = x; pos.z = z; } };
+</script>
+</body>
+</html>
